@@ -102,4 +102,8 @@ Public Class Form1
                                          Await StopMSSQLServerAsync()
                                      End Function)
     End Sub
+
+    Private Sub ToolStripStatusLabelCopyright_Click(sender As Object, e As EventArgs) Handles ToolStripStatusLabelCopyright.Click
+        Process.Start(New ProcessStartInfo("https://jimx.dev") With {.UseShellExecute = True})
+    End Sub
 End Class

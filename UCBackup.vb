@@ -67,6 +67,7 @@ Public Class UCBackup
         btnProsesBackup.Enabled = False
 
         Dim berhasil As Boolean = False
+        Dim checksumReport As String = ""
 
         Await Task.Run(Sub()
                            Try
@@ -94,14 +95,39 @@ Public Class UCBackup
                                CopyFileWithProgress(sumber, fullTujuanUtama, totalBytes, bytesCopied, progressDialog)
 
                                ' --- Kalau ada file log, salin juga ---
+                               Dim fullTujuanLog As String = ""
                                If logFile IsNot Nothing Then
                                    progressDialog.UpdateProgress(CInt((bytesCopied * 100) \ totalBytes), "Sedang menyalin data Log...")
-                                   Dim fullTujuanLog As String = Path.Combine(tujuan, Path.GetFileName(logFile))
+                                   fullTujuanLog = Path.Combine(tujuan, Path.GetFileName(logFile))
                                    CopyFileWithProgress(logFile, fullTujuanLog, totalBytes, bytesCopied, progressDialog)
                                End If
 
-                               progressDialog.UpdateProgress(100, "Backup selesai!")
-                               berhasil = True
+                               ' --- Verifikasi checksum SHA256 ---
+                               progressDialog.UpdateProgress(100, "Memverifikasi integritas data...")
+
+                               Dim hashSumberUtama As String = DatabaseHelper.ComputeFileChecksum(sumber)
+                               Dim hashTujuanUtama As String = DatabaseHelper.ComputeFileChecksum(fullTujuanUtama)
+                               Dim mdfOk As Boolean = (hashSumberUtama = hashTujuanUtama)
+
+                               checksumReport = "📋 Verifikasi Checksum (SHA256):" & vbCrLf & vbCrLf
+                               checksumReport &= "MDF: " & If(mdfOk, "✅ COCOK", "❎ TIDAK COCOK") & vbCrLf
+                               checksumReport &= "  Sumber : " & hashSumberUtama.Substring(0, 16) & "..." & vbCrLf
+                               checksumReport &= "  Tujuan : " & hashTujuanUtama.Substring(0, 16) & "..." & vbCrLf
+
+                               If logFile IsNot Nothing AndAlso fullTujuanLog <> "" Then
+                                   Dim hashSumberLog As String = DatabaseHelper.ComputeFileChecksum(logFile)
+                                   Dim hashTujuanLog As String = DatabaseHelper.ComputeFileChecksum(fullTujuanLog)
+                                   Dim ldfOk As Boolean = (hashSumberLog = hashTujuanLog)
+
+                                   checksumReport &= vbCrLf & "LDF: " & If(ldfOk, "✅ COCOK", "❎ TIDAK COCOK") & vbCrLf
+                                   checksumReport &= "  Sumber : " & hashSumberLog.Substring(0, 16) & "..." & vbCrLf
+                                   checksumReport &= "  Tujuan : " & hashTujuanLog.Substring(0, 16) & "..." & vbCrLf
+
+                                   berhasil = mdfOk AndAlso ldfOk
+                               Else
+                                   berhasil = mdfOk
+                               End If
+
                            Catch ex As Exception
                                MessageBox.Show("❎ Gagal melakukan backup: " & ex.Message, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error)
                            End Try
@@ -110,7 +136,9 @@ Public Class UCBackup
         progressDialog.Close()
         btnProsesBackup.Enabled = True
         If berhasil Then
-            MessageBox.Show("✅ Proses Backup selesai!", "Sukses", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            MessageBox.Show("✅ Proses Backup selesai!" & vbCrLf & vbCrLf & checksumReport, "Sukses", MessageBoxButtons.OK, MessageBoxIcon.Information)
+        ElseIf checksumReport <> "" Then
+            MessageBox.Show("⚠️ Backup selesai tapi checksum TIDAK COCOK!" & vbCrLf & vbCrLf & checksumReport, "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End If
     End Sub
 

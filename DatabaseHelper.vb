@@ -72,5 +72,16 @@ Module DatabaseHelper
         Next
         Return name
     End Function
+    ''' <summary>
+    ''' Menghitung SHA256 checksum dari file untuk verifikasi integritas data.
+    ''' </summary>
+    Public Function ComputeFileChecksum(filePath As String) As String
+        Using sha256 As System.Security.Cryptography.SHA256 = System.Security.Cryptography.SHA256.Create()
+            Using stream As New IO.FileStream(filePath, IO.FileMode.Open, IO.FileAccess.Read)
+                Dim hashBytes() As Byte = sha256.ComputeHash(stream)
+                Return BitConverter.ToString(hashBytes).Replace("-", "").ToUpperInvariant()
+            End Using
+        End Using
+    End Function
 
 End Module

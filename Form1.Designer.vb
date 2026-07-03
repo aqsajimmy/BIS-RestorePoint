@@ -31,6 +31,7 @@ Partial Class Form1
         Logo = New Button()
         StatusStrip2 = New StatusStrip()
         ToolStripStatusLabel1 = New ToolStripStatusLabel()
+        ToolStripStatusLabelCopyright = New ToolStripStatusLabel()
         UcBackup1 = New UCBackup()
         UcRestore1 = New UCRestore()
         CType(SplitContainer1, ComponentModel.ISupportInitialize).BeginInit()
@@ -151,7 +152,7 @@ Partial Class Form1
         ' 
         ' StatusStrip2
         ' 
-        StatusStrip2.Items.AddRange(New ToolStripItem() {ToolStripStatusLabel1})
+        StatusStrip2.Items.AddRange(New ToolStripItem() {ToolStripStatusLabel1, ToolStripStatusLabelCopyright})
         StatusStrip2.Location = New Point(0, 428)
         StatusStrip2.Name = "StatusStrip2"
         StatusStrip2.Size = New Size(266, 22)
@@ -163,6 +164,15 @@ Partial Class Form1
         ToolStripStatusLabel1.Name = "ToolStripStatusLabel1"
         ToolStripStatusLabel1.Size = New Size(57, 17)
         ToolStripStatusLabel1.Text = "Welcome"
+        ' 
+        ' ToolStripStatusLabelCopyright
+        ' 
+        ToolStripStatusLabelCopyright.Alignment = ToolStripItemAlignment.Right
+        ToolStripStatusLabelCopyright.Name = "ToolStripStatusLabelCopyright"
+        ToolStripStatusLabelCopyright.Size = New Size(120, 17)
+        ToolStripStatusLabelCopyright.Text = "© jimx.dev"
+        ToolStripStatusLabelCopyright.IsLink = True
+        ToolStripStatusLabelCopyright.LinkBehavior = LinkBehavior.HoverUnderline
         ' 
         ' UcBackup1
         ' 
@@ -213,5 +223,6 @@ Partial Class Form1
     Friend WithEvents UcBackup1 As UCBackup
     Friend WithEvents UcRestore1 As UCRestore
     Friend WithEvents lblTanggalSistem As Label
+    Friend WithEvents ToolStripStatusLabelCopyright As ToolStripStatusLabel
 
 End Class
