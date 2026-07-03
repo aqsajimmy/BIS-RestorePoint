@@ -1,4 +1,4 @@
-﻿Imports System.IO
+Imports System.IO
 Public Class UCBackup
 
     Private Sub Button2_Click(sender As Object, e As EventArgs) Handles btnSetSumber.Click
@@ -13,8 +13,9 @@ Public Class UCBackup
         If FolderBrowserDialog1.ShowDialog() = DialogResult.OK Then
             Dim basePath As String = FolderBrowserDialog1.SelectedPath
 
-            ' Default nama folder backup
-            Dim defaultFolderName As String = "backup_" & DateTime.Now.ToString("dd-MM-yyyy")
+            ' Ambil tanggal dari database (fallback ke DateTime.Now jika gagal)
+            Dim tanggalDariDB As String = DatabaseHelper.GetTanggalDariDatabase()
+            Dim defaultFolderName As String = "backup_" & tanggalDariDB
 
             ' Munculkan InputBox agar user bisa custom nama folder
             Dim inputFolderName As String = InputBox("Masukkan nama folder backup:", "Nama Folder Backup", defaultFolderName)
@@ -53,23 +54,25 @@ Public Class UCBackup
             Return
         End If
 
+        ' Konfirmasi sebelum proses
+        Dim konfirmasi = MessageBox.Show("Apakah Anda yakin ingin melakukan backup?", "Konfirmasi Backup",
+                                          MessageBoxButtons.YesNo, MessageBoxIcon.Question)
+        If konfirmasi <> DialogResult.Yes Then
+            Return
+        End If
+
         ' Tampilkan ProgressDialog
         Dim progressDialog As New ProgressDialog()
         progressDialog.Show()
         btnProsesBackup.Enabled = False
+
+        Dim berhasil As Boolean = False
 
         Await Task.Run(Sub()
                            Try
                                Dim sumberFolder As String = Path.GetDirectoryName(sumber)
                                Dim namaFileUtama As String = Path.GetFileName(sumber)
                                Dim fullTujuanUtama As String = Path.Combine(tujuan, namaFileUtama)
-
-                               ' --- Salin file utama (.MDF) ---
-                               progressDialog.txtKeterangan.Text = "Sedang menyalin data Utama"
-                               My.Computer.FileSystem.CopyFile(
-                               sumber,
-                               fullTujuanUtama,
-                               overwrite:=True)
 
                                ' --- Cek apakah file log ada ---
                                Dim fileUtamaTanpaExt As String = Path.GetFileNameWithoutExtension(sumber)
@@ -78,15 +81,27 @@ Public Class UCBackup
                                Dim logFile As String = Directory.GetFiles(sumberFolder, "*", SearchOption.TopDirectoryOnly) _
                                .FirstOrDefault(Function(f) String.Equals(Path.GetFileName(f), namaLogYangDicari, StringComparison.OrdinalIgnoreCase))
 
+                               ' Hitung total bytes untuk progress
+                               Dim totalBytes As Long = New FileInfo(sumber).Length
+                               If logFile IsNot Nothing Then
+                                   totalBytes += New FileInfo(logFile).Length
+                               End If
+
+                               Dim bytesCopied As Long = 0
+
+                               ' --- Salin file utama (.MDF) dengan progress ---
+                               progressDialog.UpdateProgress(0, "Sedang menyalin data Utama...")
+                               CopyFileWithProgress(sumber, fullTujuanUtama, totalBytes, bytesCopied, progressDialog)
+
                                ' --- Kalau ada file log, salin juga ---
                                If logFile IsNot Nothing Then
-                                   progressDialog.txtKeterangan.Text = "Sedang menyalin data Log"
+                                   progressDialog.UpdateProgress(CInt((bytesCopied * 100) \ totalBytes), "Sedang menyalin data Log...")
                                    Dim fullTujuanLog As String = Path.Combine(tujuan, Path.GetFileName(logFile))
-                                   My.Computer.FileSystem.CopyFile(
-                                   logFile,
-                                   fullTujuanLog,
-                                   overwrite:=True)
+                                   CopyFileWithProgress(logFile, fullTujuanLog, totalBytes, bytesCopied, progressDialog)
                                End If
+
+                               progressDialog.UpdateProgress(100, "Backup selesai!")
+                               berhasil = True
                            Catch ex As Exception
                                MessageBox.Show("❎ Gagal melakukan backup: " & ex.Message, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error)
                            End Try
@@ -94,10 +109,53 @@ Public Class UCBackup
 
         progressDialog.Close()
         btnProsesBackup.Enabled = True
-        MessageBox.Show("✅ Proses Backup selesai!", "Sukses", MessageBoxButtons.OK, MessageBoxIcon.Information)
+        If berhasil Then
+            MessageBox.Show("✅ Proses Backup selesai!", "Sukses", MessageBoxButtons.OK, MessageBoxIcon.Information)
+        End If
     End Sub
 
+    ''' <summary>
+    ''' Menyalin file dengan melaporkan progress per chunk.
+    ''' </summary>
+    Private Sub CopyFileWithProgress(sourcePath As String, destPath As String,
+                                      totalBytes As Long, ByRef bytesCopied As Long,
+                                      progressDialog As ProgressDialog)
+        Dim bufferSize As Integer = 65536 ' 64 KB
+        Dim buffer(bufferSize - 1) As Byte
 
+        Using sourceStream As New FileStream(sourcePath, FileMode.Open, FileAccess.Read)
+            Using destStream As New FileStream(destPath, FileMode.Create, FileAccess.Write)
+                Dim bytesRead As Integer
+                Do
+                    bytesRead = sourceStream.Read(buffer, 0, bufferSize)
+                    If bytesRead > 0 Then
+                        destStream.Write(buffer, 0, bytesRead)
+                        bytesCopied += bytesRead
+
+                        ' Hitung persentase dan update progress
+                        Dim persen As Integer = CInt((bytesCopied * 100) \ totalBytes)
+                        If persen > 100 Then persen = 100
+                        progressDialog.UpdateProgress(persen, $"Menyalin... {FormatBytes(bytesCopied)} / {FormatBytes(totalBytes)}")
+                    End If
+                Loop While bytesRead > 0
+            End Using
+        End Using
+    End Sub
+
+    ''' <summary>
+    ''' Format bytes ke bentuk yang mudah dibaca (KB, MB, GB)
+    ''' </summary>
+    Private Function FormatBytes(bytes As Long) As String
+        If bytes >= 1073741824 Then
+            Return (bytes / 1073741824).ToString("F2") & " GB"
+        ElseIf bytes >= 1048576 Then
+            Return (bytes / 1048576).ToString("F1") & " MB"
+        ElseIf bytes >= 1024 Then
+            Return (bytes / 1024).ToString("F0") & " KB"
+        Else
+            Return bytes.ToString() & " B"
+        End If
+    End Function
 
     Private Sub UCBackup_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         txtSumber.Text = My.Settings.sumber
