@@ -1,4 +1,4 @@
-﻿<Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()>
+<Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()>
 Partial Class Form1
     Inherits System.Windows.Forms.Form
 
@@ -24,6 +24,7 @@ Partial Class Form1
     Private Sub InitializeComponent()
         SplitContainer1 = New SplitContainer()
         Panel1 = New Panel()
+        lblTanggalSistem = New Label()
         btnRestore = New Button()
         btnExit = New Button()
         btnBackup = New Button()
@@ -63,6 +64,7 @@ Partial Class Form1
         ' Panel1
         ' 
         Panel1.BackColor = SystemColors.ActiveCaption
+        Panel1.Controls.Add(lblTanggalSistem)
         Panel1.Controls.Add(btnRestore)
         Panel1.Controls.Add(btnExit)
         Panel1.Controls.Add(btnBackup)
@@ -134,6 +136,19 @@ Partial Class Form1
         Logo.TabIndex = 3
         Logo.UseVisualStyleBackColor = True
         ' 
+        ' lblTanggalSistem
+        ' 
+        lblTanggalSistem.Dock = DockStyle.Top
+        lblTanggalSistem.Font = New Font("Segoe UI Semibold", 10.0F, FontStyle.Bold)
+        lblTanggalSistem.ForeColor = Color.DarkBlue
+        lblTanggalSistem.BackColor = Color.LightYellow
+        lblTanggalSistem.Location = New Point(0, 226)
+        lblTanggalSistem.Name = "lblTanggalSistem"
+        lblTanggalSistem.Size = New Size(266, 30)
+        lblTanggalSistem.TabIndex = 7
+        lblTanggalSistem.Text = "Tanggal Sistem BIS : ..."
+        lblTanggalSistem.TextAlign = ContentAlignment.MiddleCenter
+        ' 
         ' StatusStrip2
         ' 
         StatusStrip2.Items.AddRange(New ToolStripItem() {ToolStripStatusLabel1})
@@ -197,5 +212,6 @@ Partial Class Form1
     Friend WithEvents btnRestore As Button
     Friend WithEvents UcBackup1 As UCBackup
     Friend WithEvents UcRestore1 As UCRestore
+    Friend WithEvents lblTanggalSistem As Label
 
 End Class

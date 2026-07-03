@@ -1,4 +1,4 @@
-﻿Imports System.ServiceProcess
+Imports System.ServiceProcess
 
 Public Class Form1
 
@@ -93,9 +93,13 @@ Public Class Form1
     End Sub
 
     Private Async Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        ' 1. Ambil tanggal dari database SEBELUM service dimatikan
+        Dim tanggal As String = DatabaseHelper.GetTanggalDariDatabase()
+        lblTanggalSistem.Text = "Tanggal Sistem BIS : " & tanggal
+
+        ' 2. Baru matikan service SQL Server
         Await RunWithButtonLockAsync(Async Function()
                                          Await StopMSSQLServerAsync()
                                      End Function)
-
     End Sub
 End Class

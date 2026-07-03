@@ -13,8 +13,8 @@ Public Class UCBackup
         If FolderBrowserDialog1.ShowDialog() = DialogResult.OK Then
             Dim basePath As String = FolderBrowserDialog1.SelectedPath
 
-            ' Ambil tanggal dari database (fallback ke DateTime.Now jika gagal)
-            Dim tanggalDariDB As String = DatabaseHelper.GetTanggalDariDatabase()
+            ' Ambil tanggal dari cache (sudah diambil saat app start, sebelum SQL dimatikan)
+            Dim tanggalDariDB As String = DatabaseHelper.GetCachedTanggal()
             Dim defaultFolderName As String = "backup_" & tanggalDariDB
 
             ' Munculkan InputBox agar user bisa custom nama folder

@@ -3,8 +3,15 @@ Imports Microsoft.Data.SqlClient
 Module DatabaseHelper
 
     ''' <summary>
-    ''' Mengambil tanggal dari tabel dbo.settanggal di database BPR.
-    ''' Jika gagal (service mati / error), fallback ke DateTime.Now.
+    ''' Cache tanggal yang diambil dari database.
+    ''' Diisi saat Form1_Load SEBELUM service SQL dimatikan.
+    ''' </summary>
+    Public CachedTanggal As String = ""
+
+    ''' <summary>
+    ''' Mengambil tanggal dari tabel dbo.settanggal di database BPR
+    ''' dan menyimpannya ke cache. Dipanggil sekali saat app start.
+    ''' Jika gagal, fallback ke DateTime.Now.
     ''' </summary>
     Public Function GetTanggalDariDatabase() As String
         Try
@@ -18,15 +25,18 @@ Module DatabaseHelper
                         Dim tgl As DateTime
                         If TypeOf result Is DateTime Then
                             tgl = CType(result, DateTime)
-                            Return tgl.ToString("dd-MM-yyyy")
+                            CachedTanggal = tgl.ToString("dd-MM-yyyy")
+                            Return CachedTanggal
                         Else
                             ' Jika tipe string, coba parse
                             If DateTime.TryParse(result.ToString(), tgl) Then
-                                Return tgl.ToString("dd-MM-yyyy")
+                                CachedTanggal = tgl.ToString("dd-MM-yyyy")
+                                Return CachedTanggal
                             Else
                                 ' Kembalikan sebagai string apa adanya (bersihkan karakter tidak valid untuk folder)
                                 Dim raw As String = result.ToString().Trim()
-                                Return SanitizeFolderName(raw)
+                                CachedTanggal = SanitizeFolderName(raw)
+                                Return CachedTanggal
                             End If
                         End If
                     End If
@@ -38,7 +48,19 @@ Module DatabaseHelper
         End Try
 
         ' Fallback
-        Return DateTime.Now.ToString("dd-MM-yyyy")
+        CachedTanggal = DateTime.Now.ToString("dd-MM-yyyy")
+        Return CachedTanggal
+    End Function
+
+    ''' <summary>
+    ''' Mengambil tanggal dari cache. Jika cache kosong, return fallback.
+    ''' Digunakan oleh UCBackup dan UCRestore untuk nama folder.
+    ''' </summary>
+    Public Function GetCachedTanggal() As String
+        If String.IsNullOrEmpty(CachedTanggal) Then
+            Return DateTime.Now.ToString("dd-MM-yyyy")
+        End If
+        Return CachedTanggal
     End Function
 
     ''' <summary>
