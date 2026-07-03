@@ -103,10 +103,10 @@ Public Class UCBackup
                                End If
 
                                ' --- Verifikasi checksum SHA256 ---
-                               progressDialog.UpdateProgress(100, "Memverifikasi integritas data...")
+                               progressDialog.UpdateProgress(0, "Memulai verifikasi integritas data...")
 
-                               Dim hashSumberUtama As String = DatabaseHelper.ComputeFileChecksum(sumber)
-                               Dim hashTujuanUtama As String = DatabaseHelper.ComputeFileChecksum(fullTujuanUtama)
+                               Dim hashSumberUtama As String = DatabaseHelper.ComputeFileChecksum(sumber, progressDialog, "Verifikasi MDF Sumber:")
+                               Dim hashTujuanUtama As String = DatabaseHelper.ComputeFileChecksum(fullTujuanUtama, progressDialog, "Verifikasi MDF Tujuan:")
                                Dim mdfOk As Boolean = (hashSumberUtama = hashTujuanUtama)
 
                                checksumReport = "📋 Verifikasi Checksum (SHA256):" & vbCrLf & vbCrLf
@@ -115,8 +115,8 @@ Public Class UCBackup
                                checksumReport &= "  Tujuan : " & hashTujuanUtama.Substring(0, 16) & "..." & vbCrLf
 
                                If logFile IsNot Nothing AndAlso fullTujuanLog <> "" Then
-                                   Dim hashSumberLog As String = DatabaseHelper.ComputeFileChecksum(logFile)
-                                   Dim hashTujuanLog As String = DatabaseHelper.ComputeFileChecksum(fullTujuanLog)
+                                   Dim hashSumberLog As String = DatabaseHelper.ComputeFileChecksum(logFile, progressDialog, "Verifikasi LDF Sumber:")
+                                   Dim hashTujuanLog As String = DatabaseHelper.ComputeFileChecksum(fullTujuanLog, progressDialog, "Verifikasi LDF Tujuan:")
                                    Dim ldfOk As Boolean = (hashSumberLog = hashTujuanLog)
 
                                    checksumReport &= vbCrLf & "LDF: " & If(ldfOk, "✅ COCOK", "❎ TIDAK COCOK") & vbCrLf
@@ -127,6 +127,7 @@ Public Class UCBackup
                                Else
                                    berhasil = mdfOk
                                End If
+                               progressDialog.UpdateProgress(100, "Verifikasi selesai!")
 
                            Catch ex As Exception
                                MessageBox.Show("❎ Gagal melakukan backup: " & ex.Message, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error)

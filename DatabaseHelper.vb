@@ -73,13 +73,31 @@ Module DatabaseHelper
         Return name
     End Function
     ''' <summary>
-    ''' Menghitung SHA256 checksum dari file untuk verifikasi integritas data.
+    ''' Menghitung SHA256 checksum dari file untuk verifikasi integritas data dengan pelaporan progress.
     ''' </summary>
-    Public Function ComputeFileChecksum(filePath As String) As String
+    Public Function ComputeFileChecksum(filePath As String, progressDialog As ProgressDialog, statusPrefix As String) As String
         Using sha256 As System.Security.Cryptography.SHA256 = System.Security.Cryptography.SHA256.Create()
-            Using stream As New IO.FileStream(filePath, IO.FileMode.Open, IO.FileAccess.Read)
-                Dim hashBytes() As Byte = sha256.ComputeHash(stream)
-                Return BitConverter.ToString(hashBytes).Replace("-", "").ToUpperInvariant()
+            Using stream As New IO.FileStream(filePath, IO.FileMode.Open, IO.FileAccess.Read, IO.FileShare.ReadWrite)
+                Dim totalBytes As Long = stream.Length
+                Dim bytesReadTotal As Long = 0
+                Dim bufferSize As Integer = 1048576 ' 1 MB buffer
+                Dim buffer(bufferSize - 1) As Byte
+                Dim bytesRead As Integer
+
+                Do
+                    bytesRead = stream.Read(buffer, 0, bufferSize)
+                    If bytesRead > 0 Then
+                        sha256.TransformBlock(buffer, 0, bytesRead, buffer, 0)
+                        bytesReadTotal += bytesRead
+                        
+                        Dim persen As Integer = CInt((bytesReadTotal * 100) \ totalBytes)
+                        If persen > 100 Then persen = 100
+                        progressDialog.UpdateProgress(persen, $"{statusPrefix} {persen}%")
+                    End If
+                Loop While bytesRead > 0
+
+                sha256.TransformFinalBlock(Array.Empty(Of Byte)(), 0, 0)
+                Return BitConverter.ToString(sha256.Hash).Replace("-", "").ToUpperInvariant()
             End Using
         End Using
     End Function
